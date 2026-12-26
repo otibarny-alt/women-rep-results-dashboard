@@ -108,7 +108,7 @@ def membership_registered(snapshot, county='', constituency='', ward='', poll_st
             return cached['count']
 
         last_error = None
-        for attempt in range(3):
+        for attempt in range(1 if party_code == 'UDA' else 3):
             try:
                 response = _http.get(
                     base_url + '/api/voters-register/count',
@@ -117,7 +117,7 @@ def membership_registered(snapshot, county='', constituency='', ward='', poll_st
                         'X-Dashboard-Key': api_key,
                         'Accept': 'application/json',
                     },
-                    timeout=(5, 120),
+                    timeout=(3, 12) if party_code == 'UDA' else (5, 120),
                 )
                 if response.status_code == 200:
                     payload = response.json()
@@ -136,7 +136,7 @@ def membership_registered(snapshot, county='', constituency='', ward='', poll_st
                     break
             except Exception as exc:
                 last_error = exc
-            if attempt < 2:
+            if party_code != 'UDA' and attempt < 2:
                 time.sleep(1.5 * (attempt + 1))
 
         if cached:
@@ -328,12 +328,14 @@ def fetch_snapshot(force=False,party_code=''):
                     paths.append(path if path.startswith('/') else '/' + path)
             errors = []
             data = None
+            if party_code == 'UDA':
+                paths = ['/api/dashboard/women-representative']
             for path in paths:
                 r = _http.get(
                     f'{base_url}{path}',
                     params={'party_code':party_code},
                     headers={'X-Dashboard-Key': api_key},
-                    timeout=(3.0, UPSTREAM_TIMEOUT_SECONDS),
+                    timeout=(3, 12) if party_code == 'UDA' else (3.0, UPSTREAM_TIMEOUT_SECONDS),
                 )
                 if r.ok:
                     data = r.json()
@@ -634,6 +636,22 @@ def requested_results_party(value=None):
 @login_required
 def index():
     return render_template('index.html', auth_enabled=bool(AUTH_USERNAME and AUTH_PASSWORD_HASH), results_party=requested_results_party())
+
+
+@app.get('/api/uda-registered-voters')
+@login_required
+def api_uda_registered_voters():
+    county = request.args.get('county', '').strip()
+    if not county:
+        return jsonify({'error': 'Select a county before loading the UDA voter count.'}), 400
+    try:
+        registered = membership_registered(
+            None, county, request.args.get('constituency', ''),
+            request.args.get('ward', ''), party_code='UDA'
+        )
+        return jsonify({'registered_voters': registered})
+    except RuntimeError:
+        return jsonify({'error': 'UDA master voter count unavailable'}), 503
 
 
 @app.get('/api/summary')
