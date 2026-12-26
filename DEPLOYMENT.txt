@@ -1,0 +1,4 @@
+Apply each patch from the corresponding repository root using git apply --check PATCH then git apply PATCH.
+Deploy the UDA voting service patch only to uda_voting_system. Confirm MASTER_REGISTER_DATABASE_URL is the UDA master voter database and VOTING_DATABASE_URL is the UDA closing-report database.
+On the Women Representative dashboard service, set UDA_SIMULATION_DASHBOARD_API_KEY to the UDA voting service DASHBOARD_API_KEY. Keep the existing SIMULATION_BASE_URL and SIMULATION_DASHBOARD_API_KEY for ODM. Deploy the dashboard patch.
+Open the Women Representative dashboard with ?party_code=UDA to verify UDA figures. Compare West Pokot count to the UDA master register and candidate totals to the UDA certified closing reports.
